@@ -5818,5 +5818,8 @@
   "7385ca17ce898a69": "Subagentes en ejecución",
   "f1fe5ff1f4c8bef4": "Mantén pulsado un elemento para arrastrarlo a otra línea, o a Oculto para ocultarlo. Toca el título, Rama o Entorno para cambiar cómo se muestra.",
   "0d42104c6921fb4a": "Una línea",
-  "c799f2ecb8c6429a": "Ajustar a dos líneas"
+  "c799f2ecb8c6429a": "Ajustar a dos líneas",
+  "4249914354a50429": "Este dispositivo no puede iniciar sesión con una cuenta porque no tiene clave de dispositivo.",
+  "6ee5f25ae0f36d18": "No se pudo iniciar sesión. Inténtalo de nuevo.",
+  "88f6523b01490d4f": "Iniciar sesión en {host}"
 }

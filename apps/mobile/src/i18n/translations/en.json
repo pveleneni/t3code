@@ -5826,5 +5826,8 @@
   "7385ca17ce898a69": "Running subagents",
   "f1fe5ff1f4c8bef4": "Touch and hold an item to drag it to another line, or to Hidden to hide it. Tap the title, Branch or Environment to change how it shows.",
   "0d42104c6921fb4a": "One line",
-  "c799f2ecb8c6429a": "Wrap to two lines"
+  "c799f2ecb8c6429a": "Wrap to two lines",
+  "4249914354a50429": "This device cannot sign in with an account because it has no device key.",
+  "6ee5f25ae0f36d18": "Couldn't sign in. Try again.",
+  "88f6523b01490d4f": "Sign in to {host}"
 }

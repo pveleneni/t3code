@@ -5818,5 +5818,8 @@
   "7385ca17ce898a69": "Subagentes em execução",
   "f1fe5ff1f4c8bef4": "Toque e segure um item para arrastá-lo para outra linha, ou para Oculto para escondê-lo. Toque no título, Branch ou Ambiente para mudar como ele aparece.",
   "0d42104c6921fb4a": "Uma linha",
-  "c799f2ecb8c6429a": "Quebrar em duas linhas"
+  "c799f2ecb8c6429a": "Quebrar em duas linhas",
+  "4249914354a50429": "Este dispositivo não pode entrar com uma conta porque não tem chave de dispositivo.",
+  "6ee5f25ae0f36d18": "Não foi possível entrar. Tente novamente.",
+  "88f6523b01490d4f": "Entrar em {host}"
 }
