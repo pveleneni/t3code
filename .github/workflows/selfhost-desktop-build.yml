@@ -21,7 +21,11 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  # The reusable desktop jobs read this run's artifact list (see
+  # release-desktop.yml), and the publish job writes the release. Job-level
+  # permissions can only downgrade, so both grants live here.
+  actions: read
+  contents: write
 
 jobs:
   preflight:
@@ -230,9 +234,6 @@ jobs:
     if: ${{ !cancelled() && needs.build_bundle.result == 'success' && needs.desktop_mac_arm64.result == 'success' && needs.desktop_mac_x64.result == 'success' && needs.desktop_linux_arm64.result == 'success' && needs.desktop_win_x64.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    permissions:
-      # gh release create writes the tag and the release assets.
-      contents: write
     steps:
       - name: Download CLI archives
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
