@@ -49,17 +49,20 @@ skill follows the tag, so the fork tracks what upstream actually shipped.
    and wait for the maintainer to grant it, rather than rewriting history to
    drop the workflow commit.
 
-6. **Dispatch the build and report the run.**
+6. **Create the release tag that triggers the build.**
 
    ```sh
-   gh workflow run selfhost-desktop-build.yml --ref main
-   gh run list --workflow selfhost-desktop-build.yml --limit 1
+   version="$(node -p "require('./package.json').version")-fork.$(date -u +%Y%m%d).$(git rev-parse --short HEAD)"
+   git tag "v${version}"
+   git push origin "v${version}"
    ```
 
-   Give the maintainer the run URL. The workflow builds the desktop apps and
-   CLI archives from the repository's Actions secrets and publishes them as a
-   prerelease; local files hold none of those values. Watching it to
-   completion is the follow-up skill's job, not this one's.
+   The selfhost-desktop-build workflow fires on pushing a `v*-fork.*` tag and
+   publishes its artifacts as the release with that same tag; its version comes
+   from the tag name. The workflow builds from the repository's Actions
+   secrets; local files hold none of those values. Give the maintainer the run
+   URL from `gh run list --workflow selfhost-desktop-build.yml --limit 1`.
+   Watching it to completion is the follow-up skill's job, not this one's.
 
 Completion: the rebased branch is pushed, and the maintainer holds the URL of
 a running (or queued) selfhost-desktop-build run on that commit.

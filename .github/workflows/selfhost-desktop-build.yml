@@ -10,6 +10,11 @@ name: Self-host desktop build
 
 on:
   workflow_dispatch:
+  push:
+    tags:
+      # Fork release tags only: upstream tags a rebase may fetch never trigger
+      # a build, and a nightly-style tag never matches this pattern.
+      - "v*-fork.*"
 
 concurrency:
   group: selfhost-desktop-build-${{ github.ref }}
@@ -36,18 +41,40 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          base="$(node -p "require('./package.json').version")"
-          echo "version=${base}-fork.$(date -u +%Y%m%d).$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+          if [ "${GITHUB_REF_TYPE:-}" = tag ]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            base="$(node -p "require('./package.json').version")"
+            version="${base}-fork.$(date -u +%Y%m%d).$(git rev-parse --short HEAD)"
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+  # A reusable workflow call cannot read the secrets context in its `with:`
+  # inputs, so this job lifts the three build secrets into job outputs, which
+  # every later job reaches through `needs`.
+  config:
+    name: Resolve build configuration
+    needs: [preflight]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      clerk_publishable_key: ${{ secrets.T3CODE_CLERK_PUBLISHABLE_KEY }}
+      clerk_jwt_template: ${{ secrets.T3CODE_CLERK_JWT_TEMPLATE }}
+      clerk_cli_oauth_client_id: ${{ secrets.T3CODE_CLERK_CLI_OAUTH_CLIENT_ID }}
+    steps:
+      - name: Report
+        shell: bash
+        run: echo "Build configuration resolved."
 
   build_bundle:
     name: Build JS bundle
-    needs: [preflight]
+    needs: [preflight, config]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      T3CODE_CLERK_PUBLISHABLE_KEY: ${{ secrets.T3CODE_CLERK_PUBLISHABLE_KEY }}
-      T3CODE_CLERK_JWT_TEMPLATE: ${{ secrets.T3CODE_CLERK_JWT_TEMPLATE }}
-      T3CODE_CLERK_CLI_OAUTH_CLIENT_ID: ${{ secrets.T3CODE_CLERK_CLI_OAUTH_CLIENT_ID }}
+      T3CODE_CLERK_PUBLISHABLE_KEY: ${{ needs.config.outputs.clerk_publishable_key }}
+      T3CODE_CLERK_JWT_TEMPLATE: ${{ needs.config.outputs.clerk_jwt_template }}
+      T3CODE_CLERK_CLI_OAUTH_CLIENT_ID: ${{ needs.config.outputs.clerk_cli_oauth_client_id }}
       T3CODE_RELAY_URL: ""
     steps:
       - name: Checkout
@@ -87,17 +114,17 @@ jobs:
 
   desktop_mac_arm64:
     name: Desktop macOS arm64
-    needs: [preflight, build_bundle]
-    if: ${{ !cancelled() && needs.preflight.result == 'success' && needs.build_bundle.result == 'success' }}
+    needs: [preflight, config, build_bundle]
+    if: ${{ !cancelled() && needs.preflight.result == 'success' && needs.config.result == 'success' && needs.build_bundle.result == 'success' }}
     uses: ./.github/workflows/release-desktop.yml
     secrets: inherit
     with:
       version: ${{ needs.preflight.outputs.version }}
       ref: ${{ needs.preflight.outputs.ref }}
       release_channel: dev
-      clerk_publishable_key: ${{ secrets.T3CODE_CLERK_PUBLISHABLE_KEY }}
-      clerk_jwt_template: ${{ secrets.T3CODE_CLERK_JWT_TEMPLATE }}
-      clerk_cli_oauth_client_id: ${{ secrets.T3CODE_CLERK_CLI_OAUTH_CLIENT_ID }}
+      clerk_publishable_key: ${{ needs.config.outputs.clerk_publishable_key }}
+      clerk_jwt_template: ${{ needs.config.outputs.clerk_jwt_template }}
+      clerk_cli_oauth_client_id: ${{ needs.config.outputs.clerk_cli_oauth_client_id }}
       relay_url: ""
       relay_client_tracing: false
       label: macOS arm64
@@ -114,17 +141,17 @@ jobs:
 
   desktop_mac_x64:
     name: Desktop macOS x64
-    needs: [preflight, build_bundle]
-    if: ${{ !cancelled() && needs.preflight.result == 'success' && needs.build_bundle.result == 'success' }}
+    needs: [preflight, config, build_bundle]
+    if: ${{ !cancelled() && needs.preflight.result == 'success' && needs.config.result == 'success' && needs.build_bundle.result == 'success' }}
     uses: ./.github/workflows/release-desktop.yml
     secrets: inherit
     with:
       version: ${{ needs.preflight.outputs.version }}
       ref: ${{ needs.preflight.outputs.ref }}
       release_channel: dev
-      clerk_publishable_key: ${{ secrets.T3CODE_CLERK_PUBLISHABLE_KEY }}
-      clerk_jwt_template: ${{ secrets.T3CODE_CLERK_JWT_TEMPLATE }}
-      clerk_cli_oauth_client_id: ${{ secrets.T3CODE_CLERK_CLI_OAUTH_CLIENT_ID }}
+      clerk_publishable_key: ${{ needs.config.outputs.clerk_publishable_key }}
+      clerk_jwt_template: ${{ needs.config.outputs.clerk_jwt_template }}
+      clerk_cli_oauth_client_id: ${{ needs.config.outputs.clerk_cli_oauth_client_id }}
       relay_url: ""
       relay_client_tracing: false
       label: macOS x64
@@ -140,17 +167,17 @@ jobs:
 
   desktop_linux_arm64:
     name: Desktop Linux arm64
-    needs: [preflight, build_bundle]
-    if: ${{ !cancelled() && needs.preflight.result == 'success' && needs.build_bundle.result == 'success' }}
+    needs: [preflight, config, build_bundle]
+    if: ${{ !cancelled() && needs.preflight.result == 'success' && needs.config.result == 'success' && needs.build_bundle.result == 'success' }}
     uses: ./.github/workflows/release-desktop.yml
     secrets: inherit
     with:
       version: ${{ needs.preflight.outputs.version }}
       ref: ${{ needs.preflight.outputs.ref }}
       release_channel: dev
-      clerk_publishable_key: ${{ secrets.T3CODE_CLERK_PUBLISHABLE_KEY }}
-      clerk_jwt_template: ${{ secrets.T3CODE_CLERK_JWT_TEMPLATE }}
-      clerk_cli_oauth_client_id: ${{ secrets.T3CODE_CLERK_CLI_OAUTH_CLIENT_ID }}
+      clerk_publishable_key: ${{ needs.config.outputs.clerk_publishable_key }}
+      clerk_jwt_template: ${{ needs.config.outputs.clerk_jwt_template }}
+      clerk_cli_oauth_client_id: ${{ needs.config.outputs.clerk_cli_oauth_client_id }}
       relay_url: ""
       relay_client_tracing: false
       label: Linux arm64
@@ -164,17 +191,17 @@ jobs:
 
   desktop_win_x64:
     name: Desktop Windows x64
-    needs: [preflight, build_bundle]
-    if: ${{ !cancelled() && needs.preflight.result == 'success' && needs.build_bundle.result == 'success' }}
+    needs: [preflight, config, build_bundle]
+    if: ${{ !cancelled() && needs.preflight.result == 'success' && needs.config.result == 'success' && needs.build_bundle.result == 'success' }}
     uses: ./.github/workflows/release-desktop.yml
     secrets: inherit
     with:
       version: ${{ needs.preflight.outputs.version }}
       ref: ${{ needs.preflight.outputs.ref }}
       release_channel: dev
-      clerk_publishable_key: ${{ secrets.T3CODE_CLERK_PUBLISHABLE_KEY }}
-      clerk_jwt_template: ${{ secrets.T3CODE_CLERK_JWT_TEMPLATE }}
-      clerk_cli_oauth_client_id: ${{ secrets.T3CODE_CLERK_CLI_OAUTH_CLIENT_ID }}
+      clerk_publishable_key: ${{ needs.config.outputs.clerk_publishable_key }}
+      clerk_jwt_template: ${{ needs.config.outputs.clerk_jwt_template }}
+      clerk_cli_oauth_client_id: ${{ needs.config.outputs.clerk_cli_oauth_client_id }}
       relay_url: ""
       relay_client_tracing: false
       label: Windows x64
