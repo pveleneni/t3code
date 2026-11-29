@@ -52,7 +52,7 @@ skill follows the tag, so the fork tracks what upstream actually shipped.
 6. **Create the release tag that triggers the build.**
 
    ```sh
-   version="$(node -p "require('./package.json').version")-fork.$(date -u +%Y%m%d).$(git rev-parse --short HEAD)"
+   version="$(node -p "require('./apps/server/package.json').version")-fork.$(date -u +%Y%m%d).$(git rev-parse --short HEAD)"
    git tag "v${version}"
    git push origin "v${version}"
    ```
